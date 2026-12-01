@@ -21,7 +21,9 @@ build {
     environment_vars = [
       "GRAPHDB_VERSION=${var.graphdb_version}",
     ]
-    inline      = ["sudo -E bash /tmp/install_graphdb.sh"]
-    max_retries = 3
+    # On Ubuntu 25.10+ "sudo" is sudo-rs, which drops the caller env even with -E, so vars are passed as sudo arguments
+    execute_command = "sudo env {{ .Vars }} bash '{{ .Path }}'"
+    inline          = ["bash /tmp/install_graphdb.sh"]
+    max_retries     = 3
   }
 }
