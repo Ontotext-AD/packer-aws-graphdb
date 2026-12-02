@@ -20,7 +20,7 @@ wget -O - https://packages.adoptium.net/artifactory/api/gpg/key/public | tee /et
 APT_OPTS=(-o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
 
 apt-get "${APT_OPTS[@]}" update -y
-apt-get "${APT_OPTS[@]}" install -y bash-completion jq nvme-cli temurin-21-jdk unzip
+apt-get "${APT_OPTS[@]}" install -y bash-completion jq nvme-cli temurin-25-jdk unzip
 
 snap install yq
 
