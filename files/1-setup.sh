@@ -50,9 +50,9 @@ rm amazon-cloudwatch-agent.deb
 
 # Copy the prometheus and cloudwatch configurations
 mkdir -p /etc/prometheus || true
-cp /tmp/prometheus.yaml /etc/prometheus/prometheus.yaml
+cp /var/tmp/prometheus.yaml /etc/prometheus/prometheus.yaml
 mkdir -p /etc/graphdb/ || true
-cp /tmp/cloudwatch-agent-config.json /etc/graphdb/cloudwatch-agent-config.json
+cp /var/tmp/cloudwatch-agent-config.json /etc/graphdb/cloudwatch-agent-config.json
 
 # Disable the agent by default, should be enabled explicitly in the EC2 if needed.
 amazon-cloudwatch-agent-ctl -a stop
