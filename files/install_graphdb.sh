@@ -45,15 +45,28 @@ mkdir -p /etc/graphdb \
          /var/opt/graphdb/cluster-proxy
 
 # Download and install GraphDB
-cd /tmp
-curl -O https://maven.ontotext.com/repository/owlim-releases/com/ontotext/graphdb/graphdb/"${GRAPHDB_VERSION}"/graphdb-"${GRAPHDB_VERSION}"-dist.zip
+#
+# Download and unzip in /var/tmp on the root disk. On Ubuntu 26.04 /tmp is tmpfs
+# in RAM, and the default t3.small/t4g.small build instances have 2 GB, too little
+# for the dist zip plus its extracted tree.
+# Staging on the same filesystem as /opt also makes the final mv an atomic rename,
+# so a failed unzip never leaves a half-populated /opt/graphdb-<version> behind.
+GRAPHDB_STAGING_DIR=/var/tmp/graphdb-install
+rm -rf "${GRAPHDB_STAGING_DIR}"
+mkdir -p "${GRAPHDB_STAGING_DIR}"
+cd "${GRAPHDB_STAGING_DIR}"
+
+curl -fsSL -O https://maven.ontotext.com/repository/owlim-releases/com/ontotext/graphdb/graphdb/"${GRAPHDB_VERSION}"/graphdb-"${GRAPHDB_VERSION}"-dist.zip
 
 unzip graphdb-"${GRAPHDB_VERSION}"-dist.zip
 rm graphdb-"${GRAPHDB_VERSION}"-dist.zip
 mv graphdb-"${GRAPHDB_VERSION}" /opt/graphdb-"${GRAPHDB_VERSION}"
+
+cd /
+rm -rf "${GRAPHDB_STAGING_DIR}"
 ln -s /opt/graphdb-"${GRAPHDB_VERSION}" /opt/graphdb
 
-mv /tmp/graphdb.env /etc/graphdb/graphdb.env
+mv /var/tmp/graphdb.env /etc/graphdb/graphdb.env
 
 chown -R graphdb:graphdb /etc/graphdb \
                          /etc/graphdb-cluster-proxy \
@@ -62,13 +75,13 @@ chown -R graphdb:graphdb /etc/graphdb \
                          /var/opt/graphdb
 
 # Configure systemd for GraphDB and GraphDB proxy
-mv /tmp/graphdb-cluster-proxy.service /lib/systemd/system/graphdb-cluster-proxy.service
-mv /tmp/graphdb.service /lib/systemd/system/graphdb.service
+mv /var/tmp/graphdb-cluster-proxy.service /lib/systemd/system/graphdb-cluster-proxy.service
+mv /var/tmp/graphdb.service /lib/systemd/system/graphdb.service
 
 # Move the prometheus and cloudwatch configurations
 mkdir "/etc/prometheus"
-mv /tmp/prometheus.yaml /etc/prometheus/prometheus.yaml
-mv /tmp/cloudwatch-agent-config.json /etc/graphdb/cloudwatch-agent-config.json
+mv /var/tmp/prometheus.yaml /etc/prometheus/prometheus.yaml
+mv /var/tmp/cloudwatch-agent-config.json /etc/graphdb/cloudwatch-agent-config.json
 # Disable the agent by default, should be enabled explicitly in the EC2 if needed.
 amazon-cloudwatch-agent-ctl -a stop
 
