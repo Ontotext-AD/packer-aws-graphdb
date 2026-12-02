@@ -14,7 +14,7 @@ build {
       "./files/prometheus.yaml",
       "./files/graphdb.env"
     ]
-    destination = "/tmp/"
+    destination = "/var/tmp/"
   }
 
   provisioner "shell" {
@@ -23,7 +23,7 @@ build {
     ]
     # On Ubuntu 25.10+ "sudo" is sudo-rs, which drops the caller env even with -E, so vars are passed as sudo arguments
     execute_command = "sudo env {{ .Vars }} bash '{{ .Path }}'"
-    inline          = ["bash /tmp/install_graphdb.sh"]
+    inline          = ["bash /var/tmp/install_graphdb.sh"]
     max_retries     = 3
   }
 }
