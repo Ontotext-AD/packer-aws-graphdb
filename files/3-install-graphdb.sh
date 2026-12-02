@@ -13,18 +13,31 @@ mkdir -p /etc/graphdb \
 
 # Download and install GraphDB (skip if a provisioner retry already installed it,
 # since the source dist dir is consumed by the mv below and can't be moved twice)
+#
+# Download and unzip in /var/tmp on the root disk. On Ubuntu 26.04 /tmp is tmpfs
+# in RAM, and the default t3.small/t4g.small build instances have 2 GB, too little
+# for the dist zip plus its extracted tree.
+# Staging on the same filesystem as /opt also makes the final mv an atomic rename,
+# so a failed unzip never leaves a half-populated /opt/graphdb-<version> behind.
 if [[ ! -d /opt/graphdb-${GRAPHDB_VERSION} ]]; then
-  cd /tmp
-  curl -O https://maven.ontotext.com/repository/owlim-releases/com/ontotext/graphdb/graphdb/"${GRAPHDB_VERSION}"/graphdb-"${GRAPHDB_VERSION}"-dist.zip
+  GRAPHDB_STAGING_DIR=/var/tmp/graphdb-install
+  rm -rf "${GRAPHDB_STAGING_DIR}"
+  mkdir -p "${GRAPHDB_STAGING_DIR}"
+  cd "${GRAPHDB_STAGING_DIR}"
+
+  curl -fsSL -O https://maven.ontotext.com/repository/owlim-releases/com/ontotext/graphdb/graphdb/"${GRAPHDB_VERSION}"/graphdb-"${GRAPHDB_VERSION}"-dist.zip
 
   unzip -q graphdb-"${GRAPHDB_VERSION}"-dist.zip
   rm graphdb-"${GRAPHDB_VERSION}"-dist.zip
   mv graphdb-"${GRAPHDB_VERSION}" /opt/graphdb-"${GRAPHDB_VERSION}"
+
+  cd /
+  rm -rf "${GRAPHDB_STAGING_DIR}"
 fi
 ln -sfn /opt/graphdb-"${GRAPHDB_VERSION}" /opt/graphdb
 
-cp /tmp/graphdb.env /etc/graphdb/graphdb.env
-cp /tmp/graphdb-cluster-proxy.env /etc/graphdb/graphdb-cluster-proxy.env
+cp /var/tmp/graphdb.env /etc/graphdb/graphdb.env
+cp /var/tmp/graphdb-cluster-proxy.env /etc/graphdb/graphdb-cluster-proxy.env
 
 chown -R graphdb:graphdb /etc/graphdb \
                          /etc/graphdb-cluster-proxy \
@@ -33,20 +46,20 @@ chown -R graphdb:graphdb /etc/graphdb \
                          /var/opt/graphdb
 
 # Configure systemd for GraphDB and GraphDB proxy
-cp /tmp/graphdb-cluster-proxy.service /lib/systemd/system/graphdb-cluster-proxy.service
-cp /tmp/graphdb.service /lib/systemd/system/graphdb.service
+cp /var/tmp/graphdb-cluster-proxy.service /lib/systemd/system/graphdb-cluster-proxy.service
+cp /var/tmp/graphdb.service /lib/systemd/system/graphdb.service
 
 systemctl daemon-reload
 systemctl enable graphdb.service
 systemctl start graphdb.service
 
-# Clean up the config/unit files staged in /tmp by the packer file provisioner.
+# Clean up the config/unit files staged in /var/tmp by the packer file provisioner.
 # Safe ONLY because this is the last line of the last provisioner script: if a
 # later step fails, the shell provisioner retries the whole chain from
 # 1-setup.sh, and 1-setup.sh/3-install-graphdb.sh's cp's need these files still
-# in /tmp to be retry-safe. If you add steps after this block (here or in a new
+# in /var/tmp to be retry-safe. If you add steps after this block (here or in a new
 # script appended to build.pkr.hcl's scripts list), move this cleanup to run
 # after them instead, or the next retry will fail on a missing cp source again.
-rm -f /tmp/prometheus.yaml /tmp/cloudwatch-agent-config.json \
-      /tmp/graphdb.env /tmp/graphdb-cluster-proxy.env \
-      /tmp/graphdb.service /tmp/graphdb-cluster-proxy.service
+rm -f /var/tmp/prometheus.yaml /var/tmp/cloudwatch-agent-config.json \
+      /var/tmp/graphdb.env /var/tmp/graphdb-cluster-proxy.env \
+      /var/tmp/graphdb.service /var/tmp/graphdb-cluster-proxy.service
