@@ -6,6 +6,7 @@ All notable changes to the Packer template for creating GraphDB AMIs will be doc
 
 - Updated default Ubuntu version to 26.04 LTS (Resolute Raccoon)
 - Changed the shell provisioner `execute_command` to `sudo env {{ .Vars }} bash` so environment variables are passed reliably with `sudo-rs`, the default `sudo` on Ubuntu 26.04
+- Moved all build staging (uploaded files, GraphDB download and extraction) from `/tmp` to `/var/tmp`. On Ubuntu 26.04 `/tmp` is tmpfs, too small on the default build instances to unzip GraphDB
 
 ## 1.9.0
 
