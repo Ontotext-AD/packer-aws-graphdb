@@ -14,7 +14,7 @@ build {
       "./files/graphdb-cluster-proxy.service",
       "./files/prometheus.yaml",
     ]
-    destination = "/tmp/"
+    destination = "/var/tmp/"
   }
 
   provisioner "shell" {
